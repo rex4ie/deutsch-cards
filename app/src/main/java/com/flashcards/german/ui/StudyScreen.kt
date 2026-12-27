@@ -42,20 +42,24 @@ fun StudyScreen(
 
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Icons.Rounded.Close, "End session") { onDone(reviewed) }
+            IconBtn(Icons.Rounded.Close, tr("End session", "پایان جلسه")) { onDone(reviewed) }
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Heading(title, 20)
-                Label(if (cram) "Practice · schedule unchanged" else "${queue.size} remaining")
+                Label(
+                    if (cram) tr("Practice · schedule unchanged", "تمرین · برنامهٔ مرور تغییر نمی‌کند")
+                    else tr("${queue.size} remaining", "${queue.size} کارت باقی‌مانده"),
+                )
             }
+            val other = tr("EN", "FA")
             Box(
                 Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, C.Line, RoundedCornerShape(4.dp))
                     .clickable { germanFront = !germanFront; flipped = false }.padding(horizontal = 10.dp, vertical = 6.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (germanFront) "DE" else "EN", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
-                    Icon(Icons.Rounded.SwapHoriz, "Swap direction", tint = C.Ink, modifier = Modifier.padding(horizontal = 4.dp).size(18.dp))
-                    Text(if (germanFront) "EN" else "DE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
+                    Text(if (germanFront) "DE" else other, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
+                    Icon(Icons.Rounded.SwapHoriz, tr("Swap direction", "تغییر جهت"), tint = C.Ink, modifier = Modifier.padding(horizontal = 4.dp).size(18.dp))
+                    Text(if (germanFront) other else "DE", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = C.Ink)
                 }
             }
         }
@@ -84,10 +88,18 @@ fun StudyScreen(
                 Column(Modifier.fillMaxSize().graphicsLayer { rotationY = if (showBack) 180f else 0f }) {
                     // index-card header with red margin rule
                     Row(Modifier.fillMaxWidth().height(38.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Label(card.section.takeIf { it.isNotBlank() && it != "vocabulary" } ?: "Karteikarte", C.Accent)
+                        Label(when (card.section) {
+                            "Noun" -> tr("Noun", "اسم")
+                            "Verb" -> tr("Verb", "فعل")
+                            "", "vocabulary" -> tr("Karteikarte", "کارت")
+                            else -> card.section
+                        }, C.Accent)
                         Spacer(Modifier.weight(1f))
                         val st = stateOf(card)
-                        if (st != null && st.lapses > 0) Label("${st.lapses}× forgotten", C.Muted)
+                        if (st != null && st.lapses > 0) Label(
+                            tr("${st.lapses}× forgotten", "${st.lapses} بار فراموش‌شده"),
+                            C.Muted,
+                        )
                     }
                     Box(Modifier.fillMaxWidth().height(1.5.dp).background(C.Accent.copy(alpha = .6f)))
                     Column(
@@ -101,13 +113,13 @@ fun StudyScreen(
                             else GenderedText(card.de, 30)
                             Spacer(Modifier.height(18.dp))
                             if (card.hasAudio) SpeakerButton(48, filled = false) { repo.play(card) }
-                            if (card.note.isNotBlank()) Note(card.note)
+                            if (card.note.isNotBlank()) Note(card.note.replaceFirst(Regex("^Plural: "), tr("Plural: ", "جمع: ")))
                             if (card.exDe.isNotBlank()) Example(card)
                         } else {
                             Spacer(Modifier.height(26.dp))
                             if (germanFront && card.hasAudio) SpeakerButton(48, filled = false) { repo.play(card) }
                             Spacer(Modifier.height(18.dp))
-                            Label("Tap to reveal")
+                            Label(tr("Tap to reveal", "برای نمایش پاسخ ضربه بزنید"))
                         }
                     }
                 }
@@ -115,7 +127,7 @@ fun StudyScreen(
         }
 
         if (!flipped) {
-            InkButton("Show answer", Modifier.fillMaxWidth()) { flipped = true }
+            InkButton(tr("Show answer", "نمایش پاسخ"), Modifier.fillMaxWidth()) { flipped = true }
         } else {
             val st = stateOf(card) ?: CardState()
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,9 +136,9 @@ fun StudyScreen(
                     Triple(Rating.Good, C.Green, C.OnAccent), Triple(Rating.Easy, C.Accent, C.OnAccent),
                 ).forEach { (r, bg, fg) ->
                     Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Label(if (cram) " " else Srs.label(st, r), C.Muted)
+                        Label(if (cram) " " else intervalLabel(st, r), C.Muted)
                         Spacer(Modifier.height(4.dp))
-                        InkButton(r.name, Modifier.fillMaxWidth(), color = bg, textColor = fg) {
+                        InkButton(ratingLabel(r), Modifier.fillMaxWidth(), color = bg, textColor = fg) {
                             onRate(card, r)
                             Sfx.play(if (r == Rating.Again) Sound.Wrong else Sound.Correct)
                             counts[r] = (counts[r] ?: 0) + 1
@@ -142,13 +154,34 @@ fun StudyScreen(
     }
 }
 
+@Composable
+private fun ratingLabel(r: Rating): String = when (r) {
+    Rating.Again -> tr("Again", "دوباره")
+    Rating.Hard -> tr("Hard", "سخت")
+    Rating.Good -> tr("Good", "خوب")
+    Rating.Easy -> tr("Easy", "آسان")
+}
+
+@Composable
+private fun intervalLabel(s: CardState, r: Rating): String {
+    val raw = Srs.label(s, r)
+    val persian = when {
+        raw == "1m" -> "1 دقیقه"
+        raw.endsWith("mo") -> raw.dropLast(2) + " ماه"
+        raw.endsWith("d") -> raw.dropLast(1) + " روز"
+        raw.endsWith("y") -> raw.dropLast(1).removeSuffix(".0") + " سال"
+        else -> raw
+    }
+    return if (LocalPersian.current) persian else raw
+}
+
 /** Example sentence, with the vocabulary word highlighted. No audio by design. */
 @Composable
 private fun Example(card: Card) {
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(C.Rule))
         Spacer(Modifier.height(14.dp))
-        Label("Beispiel", C.Accent)
+        Label(tr("Beispiel", "مثال"), C.Accent)
         Spacer(Modifier.height(6.dp))
         Text(card.exDe, color = C.Ink, fontFamily = Serif, fontSize = 18.sp, lineHeight = 25.sp)
         Text(card.exEn, color = C.Muted, fontFamily = Serif, fontStyle = FontStyle.Italic, fontSize = 15.sp, lineHeight = 21.sp, modifier = Modifier.padding(top = 4.dp))
@@ -160,7 +193,7 @@ private fun Note(text: String) {
     Column(Modifier.fillMaxWidth().padding(top = 24.dp)) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(C.Rule))
         Spacer(Modifier.height(14.dp))
-        Label("Notiz", C.Accent)
+        Label(tr("Notiz", "یادداشت"), C.Accent)
         Spacer(Modifier.height(6.dp))
         Text(text, color = C.Ink, fontSize = 15.sp, lineHeight = 22.sp)
     }
@@ -169,20 +202,20 @@ private fun Note(text: String) {
 @Composable
 private fun SessionSummary(reviewed: Int, counts: Map<Rating, Int>, modifier: Modifier, onDone: () -> Unit) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.Center) {
-        Label("Session finished", C.Green)
-        Heading("$reviewed cards reviewed", 32, modifier = Modifier.padding(top = 6.dp, bottom = 24.dp))
+        Label(tr("Session finished", "جلسه تمام شد"), C.Green)
+        Heading(tr("$reviewed cards reviewed", "$reviewed کارت مرور شد"), 32, modifier = Modifier.padding(top = 6.dp, bottom = 24.dp))
         PaperCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 6.dp)) {
                 listOf(Rating.Again to C.Red, Rating.Hard to C.Ink, Rating.Good to C.Green, Rating.Easy to C.Accent).forEachIndexed { i, (r, c) ->
                     if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(C.Rule))
                     Row(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
-                        Text(r.name, color = c, fontFamily = Serif, fontSize = 17.sp, modifier = Modifier.weight(1f))
+                        Text(ratingLabel(r), color = c, fontFamily = Serif, fontSize = 17.sp, modifier = Modifier.weight(1f))
                         Text("${counts[r] ?: 0}", color = C.Ink, fontWeight = FontWeight.Bold)
                     }
                 }
             }
         }
         Spacer(Modifier.height(40.dp))
-        InkButton("Done", Modifier.fillMaxWidth(), color = C.Green, onClick = onDone)
+        InkButton(tr("Done", "پایان"), Modifier.fillMaxWidth(), color = C.Green, onClick = onDone)
     }
 }

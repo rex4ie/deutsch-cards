@@ -91,7 +91,7 @@ private fun TopBar(p: Progress, updateAvailable: Boolean, onAbout: () -> Unit) {
         Spacer(Modifier.width(6.dp))
         StatChip(Icons.Rounded.Bolt, "${p.xp}", C.Gold)
         Box(contentAlignment = Alignment.TopEnd) {
-            IconBtn(if (updateAvailable) Icons.Rounded.SystemUpdate else Icons.Rounded.Info, if (updateAvailable) "Update available" else "About", tint = C.Muted, onClick = onAbout)
+            IconBtn(if (updateAvailable) Icons.Rounded.SystemUpdate else Icons.Rounded.Info, if (updateAvailable) tr("Update available", "به‌روزرسانی موجود است") else tr("About", "درباره و تنظیمات"), tint = C.Muted, onClick = onAbout)
             if (updateAvailable) Box(Modifier.padding(9.dp).size(9.dp).clip(CircleShape).background(C.Red))
         }
     }
@@ -116,10 +116,10 @@ private fun BottomBar(tab: Screen, onTab: (Screen) -> Unit, due: Int, myDue: Int
     Row(
         Modifier.fillMaxWidth().background(C.Card).border(1.dp, C.Line).padding(vertical = 10.dp),
     ) {
-        NavItem(Icons.Rounded.Forest, "Learn", null, tab == Screen.Learn, Modifier.weight(1f)) { onTab(Screen.Learn) }
-        NavItem(Icons.Rounded.Style, "Review", due.takeIf { it > 0 }, tab == Screen.Review, Modifier.weight(1f)) { onTab(Screen.Review) }
-        NavItem(Icons.Rounded.Category, "Practice", null, tab == Screen.Artikel, Modifier.weight(1f)) { onTab(Screen.Artikel) }
-        NavItem(Icons.AutoMirrored.Rounded.MenuBook, "My Words", myDue.takeIf { it > 0 }, tab == Screen.Mine, Modifier.weight(1f)) { onTab(Screen.Mine) }
+        NavItem(Icons.Rounded.Forest, tr("Learn", "یادگیری"), null, tab == Screen.Learn, Modifier.weight(1f)) { onTab(Screen.Learn) }
+        NavItem(Icons.Rounded.Style, tr("Review", "مرور"), due.takeIf { it > 0 }, tab == Screen.Review, Modifier.weight(1f)) { onTab(Screen.Review) }
+        NavItem(Icons.Rounded.Category, tr("Practice", "تمرین"), null, tab == Screen.Artikel, Modifier.weight(1f)) { onTab(Screen.Artikel) }
+        NavItem(Icons.AutoMirrored.Rounded.MenuBook, tr("My Words", "واژگان من"), myDue.takeIf { it > 0 }, tab == Screen.Mine, Modifier.weight(1f)) { onTab(Screen.Mine) }
     }
 }
 
@@ -207,17 +207,17 @@ private fun ContinueCard(item: PathItem?, idx: Int, total: Int, p: Progress, onO
     ) {
         if (item == null) {
             Label("Alles geschafft", C.OnAccent.copy(alpha = .8f))
-            Heading("Every lesson complete", 26, C.OnAccent)
-            Text("Keep your words fresh in Review.", color = C.OnAccent.copy(alpha = .85f), modifier = Modifier.padding(top = 4.dp))
+            Heading(tr("Every lesson complete", "همهٔ درس‌ها تمام شد"), 26, C.OnAccent)
+            Text(tr("Keep your words fresh in Review.", "برای به خاطر سپردن واژه‌ها به بخش مرور بروید."), color = C.OnAccent.copy(alpha = .85f), modifier = Modifier.padding(top = 4.dp))
             return@Column
         }
         val (kicker, title, words) = when (item) {
             is PathItem.LessonStop -> Triple(
-                "Lesson ${item.lesson.id} · ${idx * 100 / total.coerceAtLeast(1)}% of the path",
+                tr("Lesson ${item.lesson.id} · ${idx * 100 / total.coerceAtLeast(1)}% of the path", "درس ${item.lesson.id} · ${idx * 100 / total.coerceAtLeast(1)}٪ از مسیر"),
                 item.lesson.unitTitle + if (item.lesson.parts > 1) " ${item.lesson.part}/${item.lesson.parts}" else "",
                 item.lesson.cards.take(4).map { it.de },
             )
-            is PathItem.ReviewStop -> Triple("Checkpoint ${item.n}", "Review your trickiest words", emptyList())
+            is PathItem.ReviewStop -> Triple(tr("Checkpoint ${item.n}", "ایستگاه ${item.n}"), tr("Review your trickiest words", "واژه‌های دشوار را مرور کنید"), emptyList())
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(if (item is PathItem.ReviewStop) Icons.Rounded.Replay else Icons.Rounded.Hiking, null, tint = C.OnAccent, modifier = Modifier.size(18.dp))
@@ -239,7 +239,7 @@ private fun ContinueCard(item: PathItem?, idx: Int, total: Int, p: Progress, onO
         }
         Spacer(Modifier.height(18.dp))
         InkButton(
-            if (p.completedLessons.isEmpty() && item is PathItem.LessonStop && item.lesson.id == 1) "Start your first lesson" else "Continue",
+            if (p.completedLessons.isEmpty() && item is PathItem.LessonStop && item.lesson.id == 1) tr("Start your first lesson", "شروع اولین درس") else tr("Continue", "ادامه"),
             Modifier.fillMaxWidth(), color = C.OnAccent, textColor = C.Accent,
         ) { onOpen(item) }
     }
@@ -257,7 +257,7 @@ private fun ChapterBanner(c: TrailEntry.Chapter) {
         }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Label("Chapter ${c.n}", C.Accent)
+            Label(tr("Chapter ${c.n}", "فصل ${c.n}"), C.Accent)
             Text(c.lesson.unitTitle, color = C.Ink, fontFamily = Serif, fontSize = 20.sp, fontWeight = FontWeight.Bold)
             if (c.lesson.titleDe.isNotBlank()) Text(
                 c.lesson.titleDe.substringBefore(" & ").replaceFirstChar { it.uppercase() },
@@ -281,9 +281,10 @@ private fun StoneRow(s: TrailEntry.Stone, onClick: () -> Unit) {
         Canvas(Modifier.matchParentSize()) {
             val half = size.width / 2
             val stoneY = 40.dp.toPx()
-            val x0 = half + s.x * half * 0.62f
+            val span = half * if (layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl) -0.62f else 0.62f
+            val x0 = half + s.x * span
             val next = s.nextX ?: return@Canvas
-            val x1 = half + next * half * 0.62f
+            val x1 = half + next * span
             val y1 = size.height + stoneY
             val path = Path().apply {
                 moveTo(x0, stoneY)
@@ -308,7 +309,7 @@ private fun StoneRow(s: TrailEntry.Stone, onClick: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 val label = when (val it = s.item) {
                     is PathItem.LessonStop -> if (it.lesson.parts > 1) "${it.lesson.unitTitle} ${it.lesson.part}" else it.lesson.unitTitle
-                    is PathItem.ReviewStop -> "Checkpoint"
+                    is PathItem.ReviewStop -> tr("Checkpoint", "ایستگاه مرور")
                 }
                 Text(
                     label, color = if (s.status == Status.Locked) C.Muted else C.Ink, fontSize = 12.sp,
@@ -358,8 +359,8 @@ fun LimitNote(p: Progress, deck: Deck? = null) {
     if (!p.dailyLimitOn) return
     val left = p.leftToday(deck)
     Text(
-        if (left == 0) "You've studied your ${p.dailyLimit} cards in this section today. Review all still works, or change the limit in Settings."
-        else "$left of ${p.dailyLimit} cards left here today",
+        if (left == 0) tr("You've studied your ${p.dailyLimit} cards in this section today. Review all still works, or change the limit in Settings.", "امروز ${p.dailyLimit} کارت این بخش را خواندید. می‌توانید همه را مرور کنید یا سقف روزانه را در تنظیمات تغییر دهید.")
+        else tr("$left of ${p.dailyLimit} cards left here today", "امروز $left کارت از ${p.dailyLimit} کارت این بخش باقی مانده است"),
         color = C.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
     )
 }
@@ -376,31 +377,33 @@ private fun ReviewDashboard(repo: Repo, p: Progress, onStudy: (List<Card>, Strin
     val mature = p.cards.values.count { it.intervalDays >= 21 }
     val young = seen - mature
 
-    val buckets = remember(p.cards) { dueBuckets(repo, p, now) }
+    val dueTitle = tr("Due reviews", "مرور امروز")
+    val allTitle = tr("All words", "همهٔ واژه‌ها")
+    val buckets = remember(repo, p.cards) { dueBuckets(repo, p, now) }
     Column(Modifier.fillMaxSize().verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(20.dp)) {
-        Label("Word bank")
+        Label(tr("Word bank", "گنجینهٔ واژه‌ها"))
         Spacer(Modifier.height(6.dp))
         Row(verticalAlignment = Alignment.Bottom) {
             Heading("$seen", 64)
             Spacer(Modifier.width(8.dp))
-            Text("of $total words seen", color = C.Muted, fontFamily = Serif, fontSize = 18.sp, modifier = Modifier.padding(bottom = 12.dp))
+            Text(tr("of $total words seen", "از $total واژه دیده شده"), color = C.Muted, fontFamily = Serif, fontSize = 18.sp, modifier = Modifier.padding(bottom = 12.dp))
         }
         Spacer(Modifier.height(12.dp))
         BankBar(mature, young, total)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            Legend(C.Green, "Mature $mature")
-            Legend(C.Accent, "Learning $young")
-            Legend(C.Line, "New ${total - seen}")
+            Legend(C.Green, tr("Mature $mature", "آموخته $mature"))
+            Legend(C.Accent, tr("Learning $young", "در حال یادگیری $young"))
+            Legend(C.Line, tr("New ${total - seen}", "جدید ${total - seen}"))
         }
         Spacer(Modifier.height(28.dp))
         PaperCard(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
-                    Label("Due today", if (due.isEmpty()) C.Muted else C.Red)
-                    Heading("${due.size} cards", 30)
+                    Label(tr("Due today", "مرور امروز"), if (due.isEmpty()) C.Muted else C.Red)
+                    Heading(tr("${due.size} cards", "${due.size} کارت"), 30)
                     Text(
-                        if (due.isEmpty()) "Nothing waiting. Come back tomorrow." else "Spaced repetition keeps them from fading.",
+                        if (due.isEmpty()) tr("Nothing waiting. Come back tomorrow.", "مروری باقی نمانده است. فردا برگردید.") else tr("Spaced repetition keeps them from fading.", "مرور با فاصله به یادگیری ماندگار کمک می‌کند."),
                         color = C.Muted, fontSize = 14.sp,
                     )
                 }
@@ -412,16 +415,16 @@ private fun ReviewDashboard(repo: Repo, p: Progress, onStudy: (List<Card>, Strin
         val left = p.leftToday()
         val today = minOf(left, due.size)
         InkButton(
-            when { due.isEmpty() -> "No reviews due"; today == 0 -> "Daily limit reached"; today < due.size -> "Review $today of ${due.size} due"; else -> "Review due cards" },
+            when { due.isEmpty() -> tr("No reviews due", "فعلاً مروری ندارید"); today == 0 -> tr("Daily limit reached", "به سقف روزانه رسیدید"); today < due.size -> tr("Review $today of ${due.size} due", "مرور $today از ${due.size} کارت"); else -> tr("Review due cards", "مرور کارت‌های امروز") },
             Modifier.fillMaxWidth(), color = C.Accent, enabled = today > 0,
-        ) { onStudy(due.shuffled(), "Due reviews", false) }
+        ) { onStudy(due.shuffled(), dueTitle, false) }
         LimitNote(p)
         Spacer(Modifier.height(12.dp))
         InkButton(
-            "Review all $seen words", Modifier.fillMaxWidth(), color = C.Card, textColor = C.Accent, enabled = seen > 0,
-        ) { onStudy(seenCards.shuffled(), "All words", true) }
+            tr("Review all $seen words", "مرور همهٔ $seen واژه"), Modifier.fillMaxWidth(), color = C.Card, textColor = C.Accent, enabled = seen > 0,
+        ) { onStudy(seenCards.shuffled(), allTitle, true) }
         if (seen == 0) Text(
-            "Finish a lesson in Learn and its words land here.",
+            tr("Finish a lesson in Learn and its words land here.", "پس از پایان هر درس، واژه‌های آن اینجا نمایش داده می‌شوند."),
             color = C.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp),
         )
     }

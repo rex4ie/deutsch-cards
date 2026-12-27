@@ -37,6 +37,28 @@ private const val HOUR = 3_600_000L
 
 private fun localDay(ms: Long) = (ms + TimeZone.getDefault().getOffset(ms)) / Srs.DAY
 
+/** Translates a stable English schedule key for display without changing the key itself. */
+@Composable
+private fun bucketLabel(key: String): String {
+    if (!LocalPersian.current) return key
+    return when {
+        key == "In under an hour" -> tr(key, "در کمتر از یک ساعت")
+        key == "In 1 hour" -> tr(key, "در یک ساعت")
+        key == "Tomorrow" -> tr(key, "فردا")
+        key == "Next week" -> tr(key, "هفتهٔ آینده")
+        key == "Next month" -> tr(key, "ماه آینده")
+        key.startsWith("In ") && key.endsWith(" hours") ->
+            tr(key, "در ${key.removePrefix("In ").removeSuffix(" hours")} ساعت")
+        key.startsWith("In ") && key.endsWith(" days") ->
+            tr(key, "در ${key.removePrefix("In ").removeSuffix(" days")} روز")
+        key.startsWith("In ") && key.endsWith(" weeks") ->
+            tr(key, "در ${key.removePrefix("In ").removeSuffix(" weeks")} هفته")
+        key.startsWith("In ") && key.endsWith(" months") ->
+            tr(key, "در ${key.removePrefix("In ").removeSuffix(" months")} ماه")
+        else -> key
+    }
+}
+
 /** Groups not-yet-due review cards by when they come due, soonest first. */
 fun dueBuckets(repo: Repo, p: Progress, now: Long = System.currentTimeMillis()): List<DueBucket> {
     val today = localDay(now)
@@ -60,10 +82,10 @@ fun dueBuckets(repo: Repo, p: Progress, now: Long = System.currentTimeMillis()):
 /** Compact "Coming up" list for the Review tab: the next few windows and a link to the rest. */
 @Composable
 fun ComingUp(buckets: List<DueBucket>, onOpen: (String?) -> Unit) {
-    Label("Coming up")
+    Label(tr("Coming up", "در پیش رو"))
     Spacer(Modifier.height(6.dp))
     if (buckets.isEmpty()) {
-        Text("No reviews scheduled yet.", color = C.Muted, fontSize = 14.sp)
+        Text(tr("No reviews scheduled yet.", "هنوز هیچ مروری زمان‌بندی نشده است."), color = C.Muted, fontSize = 14.sp)
         return
     }
     PaperCard(Modifier.fillMaxWidth()) {
@@ -74,7 +96,7 @@ fun ComingUp(buckets: List<DueBucket>, onOpen: (String?) -> Unit) {
                     Modifier.fillMaxWidth().clickable { onOpen(b.label) }.padding(horizontal = 16.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(b.label, color = C.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Text(bucketLabel(b.label), color = C.Ink, fontSize = 15.sp, modifier = Modifier.weight(1f))
                     Text("${b.cards.size}", color = C.Accent, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                 }
             }
@@ -83,7 +105,7 @@ fun ComingUp(buckets: List<DueBucket>, onOpen: (String?) -> Unit) {
                 Modifier.fillMaxWidth().clickable { onOpen(null) }.padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text("See full schedule", color = C.Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(tr("See full schedule", "مشاهدهٔ برنامهٔ کامل"), color = C.Accent, fontWeight = FontWeight.Bold, fontSize = 14.sp, modifier = Modifier.weight(1f))
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = C.Accent, modifier = Modifier.size(18.dp))
             }
         }
@@ -98,23 +120,32 @@ fun ScheduleScreen(repo: Repo, p: Progress, open: String?, onBack: () -> Unit) {
     val dueNow = remember(p.cards) { repo.allCards.count { p.cards[it.id]?.let { s -> s.due <= now } == true } }
     val expanded = remember { mutableStateListOf<String>().apply { open?.let { add(it) } } }
     val biggest = (buckets.maxOfOrNull { it.cards.size } ?: 1).coerceAtLeast(1)
-    val time = remember { SimpleDateFormat("HH:mm", Locale.getDefault()) }
-    val date = remember { SimpleDateFormat("EEE d MMM", Locale.getDefault()) }
+    val fa = LocalPersian.current
+    val locale = remember(fa) { if (fa) Locale.forLanguageTag("fa-IR") else Locale.ENGLISH }
+    val time = remember(locale) { SimpleDateFormat("HH:mm", locale) }
+    val date = remember(locale) { SimpleDateFormat("EEE d MMM", locale) }
     val today = localDay(now)
+    val scheduled = buckets.sumOf { it.cards.size }
 
     LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(20.dp)) {
         item {
-            IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onClick = onBack)
+            IconBtn(Icons.AutoMirrored.Rounded.ArrowBack, tr("Back", "بازگشت"), onClick = onBack)
             Spacer(Modifier.height(8.dp))
-            Label("Review schedule", C.Accent)
-            Heading("Coming up", 32)
+            Label(tr("Review schedule", "برنامهٔ مرور"), C.Accent)
+            Heading(tr("Coming up", "در پیش رو"), 32)
             Text(
-                if (dueNow > 0) "$dueNow due now, ${buckets.sumOf { it.cards.size }} scheduled later."
-                else "${buckets.sumOf { it.cards.size }} cards scheduled.",
+                if (dueNow > 0) tr(
+                    "$dueNow due now, $scheduled scheduled later.",
+                    "اکنون $dueNow کارت سررسیده و $scheduled کارت برای بعد زمان‌بندی شده است.",
+                )
+                else tr("$scheduled cards scheduled.", "$scheduled کارت زمان‌بندی شده است."),
                 color = C.Muted, fontSize = 15.sp,
             )
             Spacer(Modifier.height(18.dp))
-            if (buckets.isEmpty()) Text("Nothing scheduled yet. Finish a lesson in Learn to start.", color = C.Muted)
+            if (buckets.isEmpty()) Text(
+                tr("Nothing scheduled yet. Finish a lesson in Learn to start.", "هنوز چیزی زمان‌بندی نشده است. برای شروع یک درس را در بخش «یادگیری» تمام کنید."),
+                color = C.Muted,
+            )
         }
         items(buckets, key = { it.label }) { b ->
             val isOpen = b.label in expanded
@@ -128,13 +159,17 @@ fun ScheduleScreen(repo: Repo, p: Progress, open: String?, onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Column(Modifier.weight(1f)) {
-                        Text(b.label, color = C.Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(bucketLabel(b.label), color = C.Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
                         Spacer(Modifier.height(6.dp))
                         ProgressBar(b.cards.size.toFloat() / biggest, Modifier.fillMaxWidth(.85f).height(6.dp))
                     }
                     Text("${b.cards.size}", color = C.Accent, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 22.sp)
                     Spacer(Modifier.width(6.dp))
-                    Icon(if (isOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore, if (isOpen) "Hide cards" else "Show cards", tint = C.Muted)
+                    Icon(
+                        if (isOpen) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                        if (isOpen) tr("Hide cards", "پنهان کردن کارت‌ها") else tr("Show cards", "نمایش کارت‌ها"),
+                        tint = C.Muted,
+                    )
                 }
                 AnimatedVisibility(isOpen) {
                     Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp)) {

@@ -79,11 +79,11 @@ fun GenderHub(repo: Repo, p: Progress, onPlay: (GenderMode) -> Unit, onScope: (B
                 Spacer(Modifier.width(10.dp))
             }
         }
-        Text("Guess the article, one tap each.", color = C.Muted, fontSize = 15.sp)
+        Text(tr("Guess the article, one tap each.", "حرف تعریف را حدس بزنید؛ هر کدام با یک لمس."), color = C.Muted, fontSize = 15.sp)
         Spacer(Modifier.height(16.dp))
         ScopeSwitch(p.genderLearnedOnly, totalAll, learnedCount, onScope)
         if (empty) Text(
-            "No learned nouns yet. Finish a lesson in Learn, or study My Words, and they'll show up here.",
+            tr("No learned nouns yet. Finish a lesson in Learn, or study My Words, and they'll show up here.", "هنوز اسم آموخته‌شده‌ای ندارید. یک درس را در بخش یادگیری کامل کنید یا در واژگان من مطالعه کنید تا اینجا نمایش داده شوند."),
             color = C.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp),
         )
         Spacer(Modifier.height(16.dp))
@@ -91,9 +91,9 @@ fun GenderHub(repo: Repo, p: Progress, onPlay: (GenderMode) -> Unit, onScope: (B
         PaperCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(18.dp)) {
                 Row {
-                    BigStat(if (seen == 0) "–" else "${right * 100 / seen}%", "Accuracy", Modifier.weight(1f))
-                    BigStat("$known", "Nouns known", Modifier.weight(1f))
-                    BigStat("${p.bestSprint}", "Best sprint", Modifier.weight(1f))
+                    BigStat(if (seen == 0) "–" else "${right * 100 / seen}%", tr("Accuracy", "دقت"), Modifier.weight(1f))
+                    BigStat("$known", tr("Nouns known", "اسم‌های آموخته"), Modifier.weight(1f))
+                    BigStat("${p.bestSprint}", tr("Best sprint", "بهترین رکورد سرعت"), Modifier.weight(1f))
                 }
                 if (byArticle.values.any { it != null }) {
                     Spacer(Modifier.height(16.dp))
@@ -109,17 +109,23 @@ fun GenderHub(repo: Repo, p: Progress, onPlay: (GenderMode) -> Unit, onScope: (B
             }
         }
         Spacer(Modifier.height(18.dp))
-        ModeCard(Icons.Rounded.Timer, "Sprint", "60 seconds, as many as you can", "Best ${p.bestSprint}", all.isNotEmpty()) { onPlay(GenderMode.Sprint) }
-        ModeCard(Icons.Rounded.Casino, "Round of 20", "A relaxed set, favouring nouns you don't know yet", null, all.isNotEmpty()) { onPlay(GenderMode.Round) }
-        ModeCard(Icons.Rounded.Healing, "Weak spots", if (weak == 0) "Nouns you get wrong will collect here" else "Nouns you've got wrong before", if (weak > 0) "$weak" else null, weak > 0) { onPlay(GenderMode.Weak) }
-        ModeCard(Icons.AutoMirrored.Rounded.MenuBook, "My nouns", if (mine.isEmpty()) "No nouns in My Words yet" else "Nouns from My Words", if (mine.isNotEmpty()) "${mine.size}" else null, mine.isNotEmpty()) { onPlay(GenderMode.Mine) }
+        ModeCard(Icons.Rounded.Timer, tr("Sprint", "سرعت"), tr("60 seconds, as many as you can", "۶۰ ثانیه، تا جایی که می‌توانید"), tr("Best ${p.bestSprint}", "رکورد ${p.bestSprint}"), all.isNotEmpty()) { onPlay(GenderMode.Sprint) }
+        ModeCard(Icons.Rounded.Casino, tr("Round of 20", "دور ۲۰تایی"), tr("A relaxed set, favouring nouns you don't know yet", "یک دور آرام، با اولویت اسم‌هایی که هنوز نمی‌شناسید"), null, all.isNotEmpty()) { onPlay(GenderMode.Round) }
+        ModeCard(Icons.Rounded.Healing, tr("Weak spots", "نقاط ضعف"), if (weak == 0) tr("Nouns you get wrong will collect here", "اسم‌هایی که اشتباه می‌زنید اینجا جمع می‌شوند") else tr("Nouns you've got wrong before", "اسم‌هایی که قبلاً اشتباه زده‌اید"), if (weak > 0) "$weak" else null, weak > 0) { onPlay(GenderMode.Weak) }
+        ModeCard(Icons.AutoMirrored.Rounded.MenuBook, tr("My nouns", "اسم‌های من"), if (mine.isEmpty()) tr("No nouns in My Words yet", "هنوز اسمی در واژگان من نیست") else tr("Nouns from My Words", "اسم‌های واژگان من"), if (mine.isNotEmpty()) "${mine.size}" else null, mine.isNotEmpty()) { onPlay(GenderMode.Mine) }
     }
 }
 
 /** Segmented two-option switch: all nouns vs. only learned ones. */
 @Composable
 private fun ScopeSwitch(learnedOnly: Boolean, totalAll: Int, learned: Int, onScope: (Boolean) -> Unit) =
-    Segmented(listOf(false to "All nouns · $totalAll", true to "Learned · $learned"), learnedOnly, onScope)
+    Segmented(
+        listOf(
+            false to tr("All nouns · $totalAll", "همهٔ اسم‌ها · $totalAll"),
+            true to tr("Learned · $learned", "آموخته‌ها · $learned"),
+        ),
+        learnedOnly, onScope,
+    )
 
 /** Pill-shaped segmented control. */
 @Composable
@@ -229,12 +235,12 @@ fun GenderGame(mode: GenderMode, nouns: List<GNoun>, best: Int, repo: Repo, onEx
 
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Icons.Rounded.Close, "Stop", onClick = { if (right.isEmpty() && wrong.isEmpty()) onExit() else finish() })
+            IconBtn(Icons.Rounded.Close, tr("Stop", "توقف"), onClick = { if (right.isEmpty() && wrong.isEmpty()) onExit() else finish() })
             Spacer(Modifier.width(8.dp))
             if (sprint) {
                 ProgressBar(timeLeft / 60f, Modifier.weight(1f), if (timeLeft <= 10) C.Red else C.Accent)
                 Spacer(Modifier.width(12.dp))
-                Text("${timeLeft}s", color = if (timeLeft <= 10) C.Red else C.Muted, fontWeight = FontWeight.Bold)
+                Text(tr("${timeLeft}s", "${timeLeft} ثانیه"), color = if (timeLeft <= 10) C.Red else C.Muted, fontWeight = FontWeight.Bold)
             } else {
                 ProgressBar(idx.toFloat() / nouns.size, Modifier.weight(1f))
                 Spacer(Modifier.width(12.dp))
@@ -245,11 +251,11 @@ fun GenderGame(mode: GenderMode, nouns: List<GNoun>, best: Int, repo: Repo, onEx
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$score", color = C.Ink, fontFamily = Serif, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.width(6.dp))
-            Text(if (sprint) "points" else "correct", color = C.Muted, fontSize = 13.sp)
+            Text(if (sprint) tr("points", "امتیاز") else tr("correct", "درست"), color = C.Muted, fontSize = 13.sp)
             Spacer(Modifier.weight(1f))
             if (streak >= 3) {
                 Icon(Icons.Rounded.LocalFireDepartment, null, tint = C.Gold, modifier = Modifier.size(18.dp))
-                Text("$streak in a row", color = C.Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                Text(tr("$streak in a row", "$streak پاسخ درست پیاپی"), color = C.Gold, fontWeight = FontWeight.Bold, fontSize = 13.sp)
             }
         }
 
@@ -273,7 +279,7 @@ fun GenderGame(mode: GenderMode, nouns: List<GNoun>, best: Int, repo: Repo, onEx
                 Text(n.en, color = C.Muted, fontSize = 16.sp, textAlign = TextAlign.Center)
                 if (answered != null && !ok) {
                     Spacer(Modifier.height(14.dp))
-                    genderHint(n.word)?.let {
+                    genderHintText(n.word)?.let {
                         Row(
                             Modifier.clip(RoundedCornerShape(12.dp)).background(C.Sunk).padding(10.dp),
                             verticalAlignment = Alignment.Top,
@@ -289,7 +295,7 @@ fun GenderGame(mode: GenderMode, nouns: List<GNoun>, best: Int, repo: Repo, onEx
 
         // answer buttons
         if (answered != null && !ok && !sprint) {
-            InkButton("Next", Modifier.fillMaxWidth()) { next() }
+            InkButton(tr("Next", "بعدی"), Modifier.fillMaxWidth()) { next() }
             Spacer(Modifier.height(66.dp))
         } else {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -301,6 +307,24 @@ fun GenderGame(mode: GenderMode, nouns: List<GNoun>, best: Int, repo: Repo, onEx
             }
             Spacer(Modifier.height(8.dp))
         }
+    }
+}
+
+@Composable
+private fun genderHintText(word: String): String? {
+    val hint = genderHint(word) ?: return null
+    return when {
+        hint.startsWith("Nouns ending in -ung") ->
+            tr(hint, "اسم‌هایی که به -ung، -heit، -keit، -schaft، -ion، -tät، -ik، -ie ختم می‌شوند همیشه die هستند.")
+        hint.startsWith("-chen and -lein") ->
+            tr(hint, "اسم‌هایی که به -chen یا -lein ختم می‌شوند همیشه das هستند.")
+        hint.startsWith("Most nouns ending in -ment") ->
+            tr(hint, "بیشتر اسم‌هایی که به -ment یا -um ختم می‌شوند das هستند.")
+        hint.startsWith("Nouns ending in -ling") ->
+            tr(hint, "اسم‌هایی که به -ling، -ismus، -ist، -or ختم می‌شوند معمولاً der هستند.")
+        hint.startsWith("Most nouns ending in -e") ->
+            tr(hint, "بیشتر اسم‌هایی که به -e ختم می‌شوند die هستند (با استثناهایی مثل der Junge، der Käse).")
+        else -> hint
     }
 }
 
@@ -321,16 +345,27 @@ private fun GenderSummary(mode: GenderMode, score: Int, right: Int, wrong: Int, 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(24.dp))
-            Label(if (newBest) "New best sprint" else mode.title, if (newBest) C.Gold else C.Accent)
-            Heading(if (mode == GenderMode.Sprint) "$score points" else "$right of ${right + wrong} right", 34)
+            val modeTitle = when (mode) {
+                GenderMode.Sprint -> tr("Sprint", "سرعت")
+                GenderMode.Round -> tr("Round of 20", "دور ۲۰تایی")
+                GenderMode.Weak -> tr("Weak spots", "نقاط ضعف")
+                GenderMode.Mine -> tr("My nouns", "اسم‌های من")
+            }
+            Label(if (newBest) tr("New best sprint", "رکورد جدید سرعت") else modeTitle, if (newBest) C.Gold else C.Accent)
+            Heading(
+                if (mode == GenderMode.Sprint) tr("$score points", "$score امتیاز")
+                else tr("$right of ${right + wrong} right", "پاسخ درست: $right از ${right + wrong}"),
+                34,
+            )
             Spacer(Modifier.height(4.dp))
             Text(
-                if (right + wrong == 0) "No answers this time." else "${right * 100 / (right + wrong)}% accuracy",
+                if (right + wrong == 0) tr("No answers this time.", "این بار پاسخی داده نشد.")
+                else tr("${right * 100 / (right + wrong)}% accuracy", "دقت ${right * 100 / (right + wrong)}٪"),
                 color = C.Muted, fontSize = 16.sp,
             )
             if (missed.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
-                Label("Worth another look")
+                Label(tr("Worth another look", "مرور دوباره"))
                 Spacer(Modifier.height(8.dp))
                 PaperCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
@@ -348,6 +383,6 @@ private fun GenderSummary(mode: GenderMode, score: Int, right: Int, wrong: Int, 
                 }
             }
         }
-        InkButton("Done", Modifier.fillMaxWidth(), onClick = onExit)
+        InkButton(tr("Done", "پایان"), Modifier.fillMaxWidth(), onClick = onExit)
     }
 }

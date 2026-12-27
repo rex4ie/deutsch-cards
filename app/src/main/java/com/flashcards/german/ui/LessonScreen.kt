@@ -98,11 +98,11 @@ fun LessonScreen(
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Icons.Rounded.Close, "Leave lesson") { confirmExit = true }
+            IconBtn(Icons.Rounded.Close, tr("Leave lesson", "خروج از درس")) { confirmExit = true }
             Spacer(Modifier.width(8.dp))
             ProgressBar(done.toFloat() / (done + queue.size).coerceAtLeast(1), Modifier.weight(1f), C.Green)
             Spacer(Modifier.width(12.dp))
-            Label(if (streak >= 3) "$streak in a row" else "${done}/${done + queue.size}", if (streak >= 3) C.Gold else C.Muted)
+            Label(if (streak >= 3) tr("$streak in a row", "$streak پاسخ درست پیاپی") else "${done}/${done + queue.size}", if (streak >= 3) C.Gold else C.Muted)
         }
         val current = queue.firstOrNull()
         if (current == null) { LaunchedEffect(Unit) { finished = true }; return@Column }
@@ -123,7 +123,7 @@ fun LessonScreen(
     }
 
     if (confirmExit) ConfirmDialog(
-        "Leave this lesson?", "Your progress in this lesson won't be saved.", "Leave", "Keep going",
+        tr("Leave this lesson?", "از درس خارج می‌شوید؟"), tr("Your progress in this lesson won't be saved.", "پیشرفت این درس ذخیره نمی‌شود."), tr("Leave", "خروج"), tr("Keep going", "ادامهٔ درس"),
         onConfirm = onExit, onDismiss = { confirmExit = false },
     )
 }
@@ -163,9 +163,9 @@ private fun ExerciseHost(ex: Ex, repo: Repo, onWordResult: (Card, Boolean) -> Un
             val register: (Boolean, () -> Boolean) -> Unit = { ready, action -> canCheck = ready; checkAction = action }
             when (ex) {
                 is Ex.Teach -> TeachView(ex.card, repo)
-                is Ex.ChooseDe -> ChooseView("Translate into German", ex.card.en, null, ex.options, { it.de }, true, ex.card, checked, register, repo)
-                is Ex.ChooseEn -> ChooseView("What does this mean?", ex.card.de, ex.card, ex.options, { it.en }, false, ex.card, checked, register, repo)
-                is Ex.Listen -> ChooseView("What do you hear?", null, ex.card, ex.options, { it.de }, true, ex.card, checked, register, repo)
+                is Ex.ChooseDe -> ChooseView(tr("Translate into German", "به آلمانی ترجمه کنید"), ex.card.en, null, ex.options, { it.de }, true, ex.card, checked, register, repo)
+                is Ex.ChooseEn -> ChooseView(tr("What does this mean?", "معنی این واژه چیست؟"), ex.card.de, ex.card, ex.options, { it.en }, false, ex.card, checked, register, repo)
+                is Ex.Listen -> ChooseView(tr("What do you hear?", "چه می‌شنوید؟"), null, ex.card, ex.options, { it.de }, true, ex.card, checked, register, repo)
                 is Ex.Match -> MatchView(ex.cards, repo, onWordResult) { onResult(true) }
             }
         }
@@ -189,13 +189,13 @@ private fun FeedbackBar(ex: Ex, checked: Boolean?, enabled: Boolean, onClick: ()
         Box(Modifier.fillMaxWidth().height(1.5.dp).background(when (checked) { true -> C.Green; false -> C.Red; null -> C.Line }))
         Column(Modifier.padding(20.dp)) {
             if (checked != null) {
-                Heading(if (checked) remember { praise.random() } else "Not quite.", 22, if (checked) C.Green else C.Red)
+                Heading(if (checked) remember { praise.random() } else tr("Not quite.", "پاسخ درست نیست."), 22, if (checked) C.Green else C.Red)
                 ex.card?.let {
                     Text("${it.de}  =  ${it.en}", color = if (checked) C.Green else C.Red, fontSize = 16.sp, modifier = Modifier.padding(top = 4.dp, bottom = 14.dp))
                 }
             }
             InkButton(
-                when { ex is Ex.Teach -> "Got it"; checked == null -> "Check"; else -> "Continue" },
+                when { ex is Ex.Teach -> tr("Got it", "فهمیدم"); checked == null -> tr("Check", "بررسی"); else -> tr("Continue", "ادامه") },
                 Modifier.fillMaxWidth(),
                 color = when (checked) { true -> C.Green; false -> C.Red; null -> C.Accent },
                 enabled = checked != null || enabled, onClick = onClick,
@@ -213,7 +213,7 @@ private fun Prompt(text: String) {
 @Composable
 private fun TeachView(card: Card, repo: Repo) {
     LaunchedEffect(card) { delay(250); repo.play(card) }
-    Prompt("New word")
+    Prompt(tr("New word", "واژهٔ جدید"))
     PaperCard(Modifier.fillMaxWidth()) {
         Column {
             Box(Modifier.fillMaxWidth().height(36.dp).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
@@ -298,7 +298,7 @@ private fun MatchView(cards: List<Card>, repo: Repo, onWordResult: (Card, Boolea
     }
     LaunchedEffect(matched.size) { if (matched.size == cards.size) { delay(450); onDone() } }
 
-    Prompt("Match the pairs")
+    Prompt(tr("Match the pairs", "جفت‌ها را پیدا کنید"))
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             left.forEach { c ->
@@ -340,21 +340,21 @@ private fun LessonComplete(title: String, kicker: String, xp: Int, mistakes: Int
         }
         Spacer(Modifier.height(32.dp))
         Label(kicker, C.Accent)
-        Heading("$title complete", 30, align = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
+        Heading(tr("$title complete", "$title تمام شد"), 30, align = TextAlign.Center, modifier = Modifier.padding(top = 6.dp))
         Spacer(Modifier.height(32.dp))
         PaperCard(Modifier.fillMaxWidth()) {
             Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
-                StatLine("Experience", "+$xp xp")
+                StatLine(tr("Experience", "امتیاز"), "+$xp xp")
                 Box(Modifier.fillMaxWidth().height(1.dp).background(C.Rule))
-                StatLine("Accuracy", "$accuracy %")
+                StatLine(tr("Accuracy", "دقت"), "$accuracy %")
                 Box(Modifier.fillMaxWidth().height(1.dp).background(C.Rule))
-                StatLine("Words practised", "$words")
+                StatLine(tr("Words practised", "واژه‌های تمرین‌شده"), "$words")
             }
         }
         Spacer(Modifier.height(14.dp))
-        Text("These words are now in your review deck.", color = C.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
+        Text(tr("These words are now in your review deck.", "این واژه‌ها به بخش مرور اضافه شدند."), color = C.Muted, fontSize = 14.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.weight(1f))
-        InkButton("Continue", Modifier.fillMaxWidth(), color = C.Green, onClick = onExit)
+        InkButton(tr("Continue", "ادامه"), Modifier.fillMaxWidth(), color = C.Green, onClick = onExit)
     }
 }
 

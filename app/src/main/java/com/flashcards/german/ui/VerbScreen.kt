@@ -43,7 +43,7 @@ fun PracticeTab(
 ) {
     Column(Modifier.fillMaxSize()) {
         Box(Modifier.padding(start = 20.dp, end = 20.dp, top = 6.dp)) {
-            Segmented(listOf("artikel" to "der · die · das", "verbs" to "Verb forms"), p.practiceTab, onTab)
+            Segmented(listOf("artikel" to "der · die · das", "verbs" to tr("Verb forms", "صورت‌های فعل")), p.practiceTab, onTab)
         }
         Box(Modifier.weight(1f)) {
             if (p.practiceTab == "verbs") VerbHub(repo, p, onVerbs, onVerbForms)
@@ -67,26 +67,27 @@ fun VerbHub(repo: Repo, p: Progress, onPlay: (VerbMode) -> Unit, onForms: (VerbF
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text("ging · gegangen", color = C.Accent, fontFamily = Serif, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-        Text("Choose the Präteritum or the Perfekt.", color = C.Muted, fontSize = 15.sp)
+        Text(tr("Choose the Präteritum or the Perfekt.", "بین Präteritum و Perfekt یکی را انتخاب کنید."), color = C.Muted, fontSize = 15.sp)
         Spacer(Modifier.height(16.dp))
-        Segmented(VerbFormChoice.entries.map { it to it.label }, choice, onForms)
+        val bothLabel = tr("Both", "هر دو")
+        Segmented(VerbFormChoice.entries.map { it to if (it == VerbFormChoice.Both) bothLabel else it.label }, choice, onForms)
         Spacer(Modifier.height(16.dp))
 
         PaperCard(Modifier.fillMaxWidth()) {
             Row(Modifier.padding(18.dp)) {
-                BigStat(if (seen == 0) "–" else "${right * 100 / seen}%", "Accuracy", Modifier.weight(1f))
-                BigStat("$known", "Forms known", Modifier.weight(1f))
-                BigStat("${verbs.size}", "Verbs", Modifier.weight(1f))
+                BigStat(if (seen == 0) "–" else "${right * 100 / seen}%", tr("Accuracy", "دقت"), Modifier.weight(1f))
+                BigStat("$known", tr("Forms known", "صورت‌های آموخته"), Modifier.weight(1f))
+                BigStat("${verbs.size}", tr("Verbs", "فعل‌ها"), Modifier.weight(1f))
             }
         }
         Spacer(Modifier.height(18.dp))
         val any = verbs.isNotEmpty()
-        ModeCard(Icons.Rounded.Casino, "Round of 20", "All verbs, favouring forms you don't know yet", null, any) { onPlay(VerbMode.Round) }
-        ModeCard(Icons.Rounded.Bolt, "Irregular verbs", "The ones you have to learn by heart: gehen, ging, gegangen", "$irregular", irregular > 0) { onPlay(VerbMode.Irregular) }
-        ModeCard(Icons.Rounded.Healing, "Weak spots", if (weak == 0) "Forms you get wrong will collect here" else "Forms you've got wrong before", if (weak > 0) "$weak" else null, weak > 0) { onPlay(VerbMode.Weak) }
-        ModeCard(Icons.Rounded.Forest, "Collins verbs", "Verbs from the Learn path", if (collinsN > 0) "$collinsN" else null, collinsN > 0) { onPlay(VerbMode.Collins) }
+        ModeCard(Icons.Rounded.Casino, tr("Round of 20", "دور ۲۰تایی"), tr("All verbs, favouring forms you don't know yet", "همهٔ فعل‌ها، با اولویت صورت‌هایی که هنوز نمی‌دانید"), null, any) { onPlay(VerbMode.Round) }
+        ModeCard(Icons.Rounded.Bolt, tr("Irregular verbs", "فعل‌های بی‌قاعده"), tr("The ones you have to learn by heart: gehen, ging, gegangen", "آن‌هایی که باید از حفظ یاد بگیرید: gehen, ging, gegangen"), "$irregular", irregular > 0) { onPlay(VerbMode.Irregular) }
+        ModeCard(Icons.Rounded.Healing, tr("Weak spots", "نقاط ضعف"), if (weak == 0) tr("Forms you get wrong will collect here", "صورت‌هایی که اشتباه می‌زنید اینجا جمع می‌شوند") else tr("Forms you've got wrong before", "صورت‌هایی که قبلاً اشتباه زده‌اید"), if (weak > 0) "$weak" else null, weak > 0) { onPlay(VerbMode.Weak) }
+        ModeCard(Icons.Rounded.Forest, tr("Collins verbs", "فعل‌های کالینز"), tr("Verbs from the Learn path", "فعل‌های مسیر یادگیری"), if (collinsN > 0) "$collinsN" else null, collinsN > 0) { onPlay(VerbMode.Collins) }
         Text(
-            "Verb forms from LanguageTool's German dictionary (CC BY-SA 4.0).",
+            tr("Verb forms from LanguageTool's German dictionary (CC BY-SA 4.0).", "صورت‌های فعل از فرهنگ آلمانی LanguageTool (CC BY-SA 4.0)."),
             color = C.Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 14.dp),
         )
     }
@@ -144,7 +145,7 @@ fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) 
 
     Column(Modifier.fillMaxSize().padding(20.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBtn(Icons.Rounded.Close, "Stop", onClick = { if (right.isEmpty() && wrong.isEmpty()) onExit() else finish() })
+            IconBtn(Icons.Rounded.Close, tr("Stop", "توقف"), onClick = { if (right.isEmpty() && wrong.isEmpty()) onExit() else finish() })
             Spacer(Modifier.width(8.dp))
             ProgressBar(idx.toFloat() / questions.size, Modifier.weight(1f))
             Spacer(Modifier.width(12.dp))
@@ -163,7 +164,7 @@ fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) 
             ) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Tag(q.form.title, C.Accent)
-                    if (q.verb.irr) Tag("irregular", C.Gold)
+                    if (q.verb.irr) Tag(tr("irregular", "بی‌قاعده"), C.Gold)
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(q.verb.inf, color = C.Ink, fontFamily = Serif, fontSize = 36.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, lineHeight = 42.sp)
@@ -196,16 +197,20 @@ fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) 
                         Spacer(Modifier.width(8.dp))
                         Text(if (ok) "Richtig" else "${PERSONS[q.person].substringBefore('/')} ${q.answer}", color = if (ok) C.Accent else C.Ink, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 19.sp)
                     }
-                    if (verdict == VerbVerdict.WrongAux) Text(
-                        "Right participle, but ${q.verb.inf} takes ${if (q.verb.mainAux == 's') "sein" else "haben"}.",
-                        color = C.Ink, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
-                    )
+                    if (verdict == VerbVerdict.WrongAux) {
+                        val aux = if (q.verb.mainAux == 's') "sein" else "haben"
+                        Text(
+                            tr("Right participle, but ${q.verb.inf} takes $aux.", "صفت مفعولی درست است، اما ${q.verb.inf} با $aux می‌آید."),
+                            color = C.Ink, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp),
+                        )
+                    }
                     Text(q.verb.parts, color = C.Muted, fontSize = 14.sp, fontFamily = Serif, modifier = Modifier.padding(top = 6.dp))
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        InkButton(if (verdict == null) "Check" else "Next", Modifier.fillMaxWidth(), enabled = verdict != null || input.isNotBlank()) { submit() }
+        val primaryLabel = if (verdict == null) tr("Check", "بررسی") else tr("Next", "بعدی")
+        InkButton(primaryLabel, Modifier.fillMaxWidth(), enabled = verdict != null || input.isNotBlank()) { submit() }
     }
 }
 
@@ -214,13 +219,17 @@ private fun VerbSummary(right: Int, wrong: Int, missed: List<VerbQ>, onExit: () 
     Column(Modifier.fillMaxSize().padding(24.dp)) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Spacer(Modifier.height(24.dp))
-            Label("Verb forms", C.Accent)
-            Heading("$right of ${right + wrong} right", 34)
+            Label(tr("Verb forms", "صورت‌های فعل"), C.Accent)
+            Heading(tr("$right of ${right + wrong} right", "پاسخ درست: $right از ${right + wrong}"), 34)
             Spacer(Modifier.height(4.dp))
-            Text(if (right + wrong == 0) "No answers this time." else "${right * 100 / (right + wrong)}% accuracy", color = C.Muted, fontSize = 16.sp)
+            Text(
+                if (right + wrong == 0) tr("No answers this time.", "این بار پاسخی داده نشد.")
+                else tr("${right * 100 / (right + wrong)}% accuracy", "دقت ${right * 100 / (right + wrong)}٪"),
+                color = C.Muted, fontSize = 16.sp,
+            )
             if (missed.isNotEmpty()) {
                 Spacer(Modifier.height(24.dp))
-                Label("Worth another look")
+                Label(tr("Worth another look", "مرور دوباره"))
                 Spacer(Modifier.height(8.dp))
                 PaperCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(horizontal = 18.dp, vertical = 6.dp)) {
@@ -235,6 +244,6 @@ private fun VerbSummary(right: Int, wrong: Int, missed: List<VerbQ>, onExit: () 
                 }
             }
         }
-        InkButton("Done", Modifier.fillMaxWidth(), onClick = onExit)
+        InkButton(tr("Done", "پایان"), Modifier.fillMaxWidth(), onClick = onExit)
     }
 }

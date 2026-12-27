@@ -76,7 +76,7 @@ fun AppTheme(content: @Composable () -> Unit) {
 /** Small uppercase label with generous tracking. */
 @Composable
 fun Label(text: String, color: Color = C.Muted, modifier: Modifier = Modifier) {
-    Text(text.uppercase(), color = color, fontSize = 11.sp, letterSpacing = 1.4.sp, fontWeight = FontWeight.SemiBold, modifier = modifier)
+    Text(text.uppercase(), color = color, fontSize = 11.sp, letterSpacing = if (LocalPersian.current) 0.sp else 1.4.sp, fontWeight = FontWeight.SemiBold, modifier = modifier)
 }
 
 @Composable
@@ -159,7 +159,7 @@ fun SpeakerButton(size: Int = 52, filled: Boolean = true, onClick: () -> Unit) {
         Modifier.size(size.dp).clip(CircleShape).background(if (filled) C.Accent else C.AccentSoft).clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Icons.AutoMirrored.Rounded.VolumeUp, "Play audio", tint = if (filled) C.OnAccent else C.Accent, modifier = Modifier.size((size * 0.5).dp))
+        Icon(Icons.AutoMirrored.Rounded.VolumeUp, tr("Play audio", "پخش صدا"), tint = if (filled) C.OnAccent else C.Accent, modifier = Modifier.size((size * 0.5).dp))
     }
 }
 

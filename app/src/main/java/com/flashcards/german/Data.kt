@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 @Serializable
 data class Card(
     val en: String, val de: String, val section: String = "", val audio: String,
-    val exDe: String = "", val exEn: String = "", val note: String = "",
+    val sourceMeaning: String = "", val exDe: String = "", val exEn: String = "", val note: String = "",
 ) {
     val id: String get() = audio
     val hasAudio: Boolean get() = audio.endsWith(".webm")
@@ -128,18 +128,26 @@ object Srs {
     }
 }
 
-class Repo(private val ctx: Context) {
+class Repo(private val ctx: Context, private val persian: Boolean = false) {
     private val json = Json { ignoreUnknownKeys = true }
     private fun asset(name: String): String? =
         runCatching { ctx.assets.open(name).bufferedReader(Charsets.UTF_8).readText() }.getOrNull()
+
+    private val translations: Map<String, String> =
+        if (persian) json.decodeFromString(asset("fa.json")!!) else emptyMap()
+    private fun translate(text: String) = translations[text] ?: text
 
     private val examples: Map<String, List<String>> =
         asset("examples.json")?.let { json.decodeFromString<Map<String, List<String>>>(it) } ?: emptyMap()
 
     private val pages: List<Lesson> =
         json.decodeFromString<List<Lesson>>(asset("lessons.json")!!).map { l ->
-            l.copy(cards = l.cards.map { c ->
-                examples[c.id]?.let { e -> c.copy(exDe = e[0], exEn = e.getOrElse(1) { "" }) } ?: c
+            l.copy(title = if (persian) translate(l.unitTitle) else l.title, cards = l.cards.map { original ->
+                val c = if (!persian) original else original.copy(
+                    en = translate(original.en), sourceMeaning = original.en,
+                    section = if (original.section == "vocabulary") "" else translate(original.section),
+                )
+                examples[c.id]?.let { e -> c.copy(exDe = e[0], exEn = translate(e.getOrElse(1) { "" })) } ?: c
             })
         }
 
@@ -171,7 +179,11 @@ class Repo(private val ctx: Context) {
             t?.let { runCatching { json.decodeFromString<List<Verb>>(it) }.getOrNull() }
         } ?: emptyList()
     )
-    val verbs: List<Verb> get() = verbState.value
+    val verbs: List<Verb> by androidx.compose.runtime.derivedStateOf {
+        if (!persian) verbState.value else verbState.value.map {
+            it.copy(en = translate(it.en), ctx = translate(it.ctx))
+        }
+    }
 
     suspend fun refreshVerbs() = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         runCatching {
@@ -253,7 +265,7 @@ fun nounsFrom(cards: List<Card>, mine: Boolean): List<GNoun> = cards.mapNotNull 
     val m = articleRx.matchEntire(de) ?: return@mapNotNull null
     val word = m.groupValues[2]
     if (!word.split(' ').last().first().isUpperCase()) return@mapNotNull null   // verb phrases
-    if (!mine && pluralEn.containsMatchIn(c.en.trim())) return@mapNotNull null   // likely plural
+    if (!mine && pluralEn.containsMatchIn(c.sourceMeaning.ifEmpty { c.en }.trim())) return@mapNotNull null   // likely plural
     GNoun(c.id, m.groupValues[1], word, c.en, c.takeIf { it.hasAudio }, mine)
 }.distinctBy { it.article + it.word }
 
