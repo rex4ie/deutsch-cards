@@ -65,8 +65,7 @@ fun HomeScaffold(
                 else -> MyWordsScreen(repo, progress) { c, t, cram -> onStudyDeck(Deck.Personal, c, t, cram) }
             }
         }
-        val left = progress.leftToday()
-        BottomBar(tab, onTab, minOf(left, dueCount(progress)), minOf(left, myDueCount(repo, progress)))
+        BottomBar(tab, onTab, minOf(progress.leftToday(), dueCount(progress)), minOf(progress.leftToday(Deck.Personal), myDueCount(repo, progress)))
     }
 }
 
@@ -355,12 +354,12 @@ private fun Stone(status: Status, review: Boolean, onClick: () -> Unit) {
 
 /** "12 of 30 cards left today" under a study button, when the daily limit is on. */
 @Composable
-fun LimitNote(p: Progress) {
+fun LimitNote(p: Progress, deck: Deck? = null) {
     if (!p.dailyLimitOn) return
-    val left = p.leftToday()
+    val left = p.leftToday(deck)
     Text(
-        if (left == 0) "You've studied your ${p.dailyLimit} cards for today. Review all still works, or change the limit in Settings."
-        else "$left of ${p.dailyLimit} cards left today",
+        if (left == 0) "You've studied your ${p.dailyLimit} cards in this section today. Review all still works, or change the limit in Settings."
+        else "$left of ${p.dailyLimit} cards left here today",
         color = C.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp),
     )
 }

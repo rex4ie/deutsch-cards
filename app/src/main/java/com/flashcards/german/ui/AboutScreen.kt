@@ -113,7 +113,7 @@ fun AboutScreen(repo: Repo, progress: Progress, initial: UpdateState, onLimit: (
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Daily card limit", color = C.Muted, fontFamily = Serif, fontSize = 16.sp)
-                Text("Review and My Words together", color = C.Muted, fontSize = 12.sp)
+                Text("Review and My Words each get their own limit", color = C.Muted, fontSize = 12.sp)
             }
             Switch(
                 checked = progress.dailyLimitOn, onCheckedChange = { onLimit(it, progress.dailyLimit) },
@@ -121,7 +121,7 @@ fun AboutScreen(repo: Repo, progress: Progress, initial: UpdateState, onLimit: (
             )
         }
         if (progress.dailyLimitOn) Row(Modifier.fillMaxWidth().padding(bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Cards per day", color = C.Muted, fontFamily = Serif, fontSize = 16.sp, modifier = Modifier.weight(1f))
+            Text("Cards per section per day", color = C.Muted, fontFamily = Serif, fontSize = 16.sp, modifier = Modifier.weight(1f))
             IconBtn(Icons.Rounded.Remove, "Fewer", tint = C.Accent) { onLimit(true, (progress.dailyLimit - 5).coerceAtLeast(5)) }
             Text("${progress.dailyLimit}", color = C.Ink, fontFamily = Serif, fontWeight = FontWeight.Bold, fontSize = 20.sp, modifier = Modifier.width(44.dp), textAlign = TextAlign.Center)
             IconBtn(Icons.Rounded.Add, "More", tint = C.Accent) { onLimit(true, (progress.dailyLimit + 5).coerceAtMost(200)) }

@@ -68,11 +68,11 @@ data class Progress(
     val genderLearnedOnly: Boolean = false,
     /** Practice tab: which game is shown ("artikel" or "verbs"). */
     val practiceTab: String = "artikel",
-    /** Daily flashcard limit (Review and My Words together; due cards count too). "Study all" ignores it. */
+    /** Daily flashcard limit (per section; due cards count too). "Study all" ignores it. */
     val dailyLimitOn: Boolean = true,
     val dailyLimit: Int = 30,
     val limitDay: Long = -1,
-    val studiedToday: Int = 0,
+    val studiedBySection: Map<String, Set<String>> = emptyMap(),
     /** Verb-forms game: results per "verb:prt" / "verb:pp", and which forms to ask (VerbFormChoice name). */
     val verbStats: Map<String, WordStat> = emptyMap(),
     val verbForms: String = "Both",
@@ -302,13 +302,20 @@ fun Progress.weakestCards(repo: Repo, n: Int, upToLesson: Int): List<Card> {
 
 fun today(): Long = (System.currentTimeMillis() + java.util.TimeZone.getDefault().getOffset(System.currentTimeMillis())) / Srs.DAY
 
-/** How many more scheduled cards may be studied today. */
-fun Progress.leftToday(): Int =
-    if (!dailyLimitOn) Int.MAX_VALUE else maxOf(0, dailyLimit - if (limitDay == today()) studiedToday else 0)
+// Scheduled Review uses the main card collection, represented by a null deck.
+private fun Deck?.sectionKey() = this?.name ?: "Review"
 
-fun Progress.countStudied(): Progress {
-    val t = today()
-    return copy(limitDay = t, studiedToday = (if (limitDay == t) studiedToday else 0) + 1)
+fun Progress.leftToday(deck: Deck? = null, day: Long = today()): Int {
+    if (!dailyLimitOn) return Int.MAX_VALUE
+    val used = if (limitDay == day) studiedBySection[deck.sectionKey()].orEmpty().size else 0
+    return (dailyLimit - used).coerceAtLeast(0)
+}
+
+fun Progress.countStudied(deck: Deck?, cardId: String, day: Long = today()): Progress {
+    val sections = if (limitDay == day) studiedBySection else emptyMap()
+    val key = deck.sectionKey()
+    val ids = sections[key].orEmpty() + cardId
+    return copy(limitDay = day, studiedBySection = sections + (key to ids))
 }
 
 fun Progress.withActivity(xpGain: Int): Progress {

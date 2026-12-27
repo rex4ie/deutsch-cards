@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 fun update(p: Progress) { progress = p; repo.save(p) }
                 /** Scheduled study is capped by the daily limit; once it's used up, cards open as free practice. */
                 fun limited(cards: List<Card>, title: String, cram: Boolean, deck: Deck?): Screen {
-                    val left = progress.leftToday()
+                    val left = progress.leftToday(deck)
                     return when {
                         cram -> Screen.Study(cards, title, true, deck)
                         left == 0 -> Screen.Study(cards, title, true, deck)
@@ -162,7 +162,7 @@ class MainActivity : ComponentActivity() {
                                 onRate = { card, rating ->
                                     if (!s.cram) {
                                         // the daily limit counts a card once, when it leaves the session
-                                        if (rating != Rating.Again) progress = progress.countStudied()
+                                        if (rating != Rating.Again) progress = progress.countStudied(s.deck, card.id)
                                         val d = s.deck
                                         if (d != null) {
                                             val st = progress.personalCards[card.id] ?: CardState()

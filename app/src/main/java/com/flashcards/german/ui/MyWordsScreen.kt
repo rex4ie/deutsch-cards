@@ -78,12 +78,12 @@ fun MyWordsScreen(repo: Repo, p: Progress, onStudy: (List<Card>, String, Boolean
                 }
             }
             Spacer(Modifier.height(20.dp))
-            val today = minOf(p.leftToday(), queue.size)
+            val today = minOf(p.leftToday(Deck.Personal), queue.size)
             InkButton(
                 when { queue.isEmpty() -> "All caught up"; today == 0 -> "Daily limit reached"; else -> "Study $today cards" },
                 Modifier.fillMaxWidth(), color = C.Accent, enabled = today > 0,
             ) { onStudy(due.shuffled() + fresh, "My Words", false) }
-            LimitNote(p)
+            LimitNote(p, Deck.Personal)
             Spacer(Modifier.height(12.dp))
             InkButton("Review all ${all.size} cards", Modifier.fillMaxWidth(), color = C.Card, textColor = C.Accent) {
                 onStudy(all.shuffled(), "My Words · all", true)
