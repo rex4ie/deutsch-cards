@@ -57,7 +57,7 @@ fun pickNouns(mode: GenderMode, all: List<GNoun>, mine: List<GNoun>, stats: Map<
 @Composable
 fun GenderHub(repo: Repo, p: Progress, onPlay: (GenderMode) -> Unit, onScope: (Boolean) -> Unit) {
     val (all, mine) = genderPool(repo, p)
-    val totalAll = remember(repo) { nounsFrom(repo.allCards, mine = false).size } + nounsFrom(Deck.entries.flatMap { repo.cardsOf(it) }, mine = true).size
+    val totalAll = remember(repo) { nounsFrom(repo.allCards, mine = false).size } + nounsFrom(repo.personalWords, mine = true).size
     val learnedCount = genderPool(repo, p.copy(genderLearnedOnly = true)).let { it.first.size + it.second.size }
     val empty = all.isEmpty() && mine.isEmpty()
     val stats = p.genderStats
@@ -83,7 +83,7 @@ fun GenderHub(repo: Repo, p: Progress, onPlay: (GenderMode) -> Unit, onScope: (B
         Spacer(Modifier.height(16.dp))
         ScopeSwitch(p.genderLearnedOnly, totalAll, learnedCount, onScope)
         if (empty) Text(
-            "No learned nouns yet. Finish a lesson in Learn, or study Class or Finds, and they'll show up here.",
+            "No learned nouns yet. Finish a lesson in Learn, or study My Words, and they'll show up here.",
             color = C.Muted, fontSize = 14.sp, modifier = Modifier.padding(top = 10.dp),
         )
         Spacer(Modifier.height(16.dp))
@@ -112,7 +112,7 @@ fun GenderHub(repo: Repo, p: Progress, onPlay: (GenderMode) -> Unit, onScope: (B
         ModeCard(Icons.Rounded.Timer, "Sprint", "60 seconds, as many as you can", "Best ${p.bestSprint}", all.isNotEmpty()) { onPlay(GenderMode.Sprint) }
         ModeCard(Icons.Rounded.Casino, "Round of 20", "A relaxed set, favouring nouns you don't know yet", null, all.isNotEmpty()) { onPlay(GenderMode.Round) }
         ModeCard(Icons.Rounded.Healing, "Weak spots", if (weak == 0) "Nouns you get wrong will collect here" else "Nouns you've got wrong before", if (weak > 0) "$weak" else null, weak > 0) { onPlay(GenderMode.Weak) }
-        ModeCard(Icons.AutoMirrored.Rounded.MenuBook, "My nouns", if (mine.isEmpty()) "No nouns in Class or Finds yet" else "Nouns from your Class and Finds decks", if (mine.isNotEmpty()) "${mine.size}" else null, mine.isNotEmpty()) { onPlay(GenderMode.Mine) }
+        ModeCard(Icons.AutoMirrored.Rounded.MenuBook, "My nouns", if (mine.isEmpty()) "No nouns in My Words yet" else "Nouns from My Words", if (mine.isNotEmpty()) "${mine.size}" else null, mine.isNotEmpty()) { onPlay(GenderMode.Mine) }
     }
 }
 

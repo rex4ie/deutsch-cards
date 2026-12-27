@@ -73,7 +73,6 @@ fun VerbHub(repo: Repo, p: Progress, onPlay: (VerbMode) -> Unit, onForms: (VerbF
     val known = stats.values.count { it.knownForm() }
     val weak = remember(verbs, stats) { weakVerbForms(verbs, stats) }
     val irregular = remember(verbs) { verbs.count { it.irr } }
-    val classN = remember(verbs) { verbs.count { 'k' in it.src } }
     val collinsN = remember(verbs) { verbs.count { 'c' in it.src } }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
@@ -95,7 +94,6 @@ fun VerbHub(repo: Repo, p: Progress, onPlay: (VerbMode) -> Unit, onForms: (VerbF
         ModeCard(Icons.Rounded.Casino, "Round of 20", "All verbs, favouring forms you don't know yet", null, any) { onPlay(VerbMode.Round) }
         ModeCard(Icons.Rounded.Bolt, "Irregular verbs", "The ones you have to learn by heart: gehen, ging, gegangen", "$irregular", irregular > 0) { onPlay(VerbMode.Irregular) }
         ModeCard(Icons.Rounded.Healing, "Weak spots", if (weak == 0) "Forms you get wrong will collect here" else "Forms you've got wrong before", if (weak > 0) "$weak" else null, weak > 0) { onPlay(VerbMode.Weak) }
-        ModeCard(Icons.AutoMirrored.Rounded.MenuBook, "Class verbs", if (classN == 0) "No verbs from class yet" else "Verbs from your class notes", if (classN > 0) "$classN" else null, classN > 0) { onPlay(VerbMode.Class) }
         ModeCard(Icons.Rounded.Forest, "Collins verbs", "Verbs from the Learn path", if (collinsN > 0) "$collinsN" else null, collinsN > 0) { onPlay(VerbMode.Collins) }
         Text(
             "Verb forms from LanguageTool's German dictionary (CC BY-SA 4.0).",

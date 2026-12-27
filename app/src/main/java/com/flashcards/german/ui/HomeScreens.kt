@@ -62,19 +62,18 @@ fun HomeScaffold(
                 Screen.Learn -> LearnPath(repo, progress, onOpen)
                 Screen.Review -> ReviewDashboard(repo, progress, onStudy, onSchedule)
                 Screen.Artikel -> PracticeTab(repo, progress, onPracticeTab, onGender, onGenderScope, onVerbs, onVerbForms)
-                Screen.Finds -> MyLessonsScreen(repo, progress, Deck.Finds) { c, t, cram -> onStudyDeck(Deck.Finds, c, t, cram) }
-                else -> MyLessonsScreen(repo, progress, Deck.Class) { c, t, cram -> onStudyDeck(Deck.Class, c, t, cram) }
+                else -> MyWordsScreen(repo, progress) { c, t, cram -> onStudyDeck(Deck.Personal, c, t, cram) }
             }
         }
         val left = progress.leftToday()
-        BottomBar(tab, onTab, minOf(left, dueCount(progress)), minOf(left, myDueCount(repo, progress, Deck.Class)), minOf(left, myDueCount(repo, progress, Deck.Finds)))
+        BottomBar(tab, onTab, minOf(left, dueCount(progress)), minOf(left, myDueCount(repo, progress)))
     }
 }
 
-fun myDueCount(repo: Repo, p: Progress, d: Deck): Int {
+fun myDueCount(repo: Repo, p: Progress): Int {
     val now = System.currentTimeMillis()
-    val st = p.deck(d)
-    return repo.cardsOf(d).count { st[it.id]?.let { s -> s.due <= now } ?: true }
+    val st = p.personalCards
+    return repo.personalWords.count { st[it.id]?.let { s -> s.due <= now } ?: true }
 }
 
 fun dueCount(p: Progress): Int {
@@ -114,15 +113,14 @@ private fun StatChip(icon: ImageVector, text: String, tint: Color) {
 
 /** Material 3 style navigation bar with a pill indicator behind the active icon. */
 @Composable
-private fun BottomBar(tab: Screen, onTab: (Screen) -> Unit, due: Int, myDue: Int, findsDue: Int) {
+private fun BottomBar(tab: Screen, onTab: (Screen) -> Unit, due: Int, myDue: Int) {
     Row(
         Modifier.fillMaxWidth().background(C.Card).border(1.dp, C.Line).padding(vertical = 10.dp),
     ) {
         NavItem(Icons.Rounded.Forest, "Learn", null, tab == Screen.Learn, Modifier.weight(1f)) { onTab(Screen.Learn) }
         NavItem(Icons.Rounded.Style, "Review", due.takeIf { it > 0 }, tab == Screen.Review, Modifier.weight(1f)) { onTab(Screen.Review) }
         NavItem(Icons.Rounded.Category, "Practice", null, tab == Screen.Artikel, Modifier.weight(1f)) { onTab(Screen.Artikel) }
-        NavItem(Icons.AutoMirrored.Rounded.MenuBook, "Class", myDue.takeIf { it > 0 }, tab == Screen.Mine, Modifier.weight(1f)) { onTab(Screen.Mine) }
-        NavItem(Icons.Rounded.Headphones, "Finds", findsDue.takeIf { it > 0 }, tab == Screen.Finds, Modifier.weight(1f)) { onTab(Screen.Finds) }
+        NavItem(Icons.AutoMirrored.Rounded.MenuBook, "My Words", myDue.takeIf { it > 0 }, tab == Screen.Mine, Modifier.weight(1f)) { onTab(Screen.Mine) }
     }
 }
 

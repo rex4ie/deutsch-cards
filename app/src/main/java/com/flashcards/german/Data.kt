@@ -20,25 +20,7 @@ data class Card(
     val hasAudio: Boolean get() = audio.endsWith(".webm")
 }
 
-/**
- * The learner's two personal decks, kept completely apart: lessons from class, and
- * words gathered from videos, songs and research. Each has its own file and schedule.
- */
-enum class Deck(val file: String, val prefix: String, val title: String, val blurb: String) {
-    Class("my_lessons.json", "my", "Class", "Lessons from your German classes"),
-    Finds("my_finds.json", "find", "Finds", "Words from videos, songs and your own research"),
-}
-
-/** The learner's own lessons (grammar, vocab, …) generated from local notes into assets/my_lessons.json. */
-@Serializable
-data class MyCard(val front: String, val back: String, val note: String = "")
-
-@Serializable
-data class MyLesson(val id: String, val title: String, val date: String = "", val topic: String = "", val cards: List<MyCard>) {
-    fun asCards(deck: Deck = Deck.Class): List<Card> = cards.mapIndexed { i, c ->
-        Card(en = c.back, de = c.front, section = topic, audio = "${deck.prefix}:$id:$i", note = c.note)
-    }
-}
+enum class Deck { Personal }
 
 @Serializable
 data class Lesson(
@@ -77,6 +59,7 @@ data class Progress(
     val words: Map<String, WordStat> = emptyMap(),
     /** Scheduling for "My lessons" cards, kept apart from the Collins deck. */
     val myCards: Map<String, CardState> = emptyMap(),
+    val personalCards: Map<String, CardState> = emptyMap(),
     val findCards: Map<String, CardState> = emptyMap(),
     /** der/die/das game: per-noun results and best sprint score, kept apart from everything else. */
     val genderStats: Map<String, WordStat> = emptyMap(),
@@ -85,7 +68,7 @@ data class Progress(
     val genderLearnedOnly: Boolean = false,
     /** Practice tab: which game is shown ("artikel" or "verbs"). */
     val practiceTab: String = "artikel",
-    /** Daily flashcard limit (Review, Class, Finds together; due cards count too). "Study all" ignores it. */
+    /** Daily flashcard limit (Review and My Words together; due cards count too). "Study all" ignores it. */
     val dailyLimitOn: Boolean = true,
     val dailyLimit: Int = 30,
     val limitDay: Long = -1,
@@ -160,42 +143,29 @@ class Repo(private val ctx: Context) {
             })
         }
 
-    /**
-     * Personal decks. Fetched on demand from the repo (no app update needed), cached on the
-     * phone, with the copy bundled in the APK as a fallback.
-     */
-    private val deckState = androidx.compose.runtime.mutableStateMapOf<Deck, List<MyLesson>>().apply {
-        Deck.entries.forEach { d ->
-            val text = runCatching { File(ctx.filesDir, d.file).readText() }.getOrNull() ?: asset(d.file)
-            put(d, text?.let { runCatching { json.decodeFromString<List<MyLesson>>(it) }.getOrNull() } ?: emptyList())
-        }
+    private val wordFile = android.util.AtomicFile(File(ctx.filesDir, "personal-words.json"))
+    private val savedWords = runCatching {
+        if (!wordFile.baseFile.exists() && !File(ctx.filesDir, "personal-words.json.bak").exists()) emptyList<Card>()
+        else json.decodeFromString<List<Card>>(wordFile.readFully().decodeToString())
     }
-    fun lessonsOf(d: Deck): List<MyLesson> = deckState[d] ?: emptyList()
-    fun cardsOf(d: Deck): List<Card> = lessonsOf(d).flatMap { it.asCards(d) }
-    val myLessons: List<MyLesson> get() = lessonsOf(Deck.Class)
+    var personalWords by androidx.compose.runtime.mutableStateOf(savedWords.getOrDefault(emptyList()))
+        private set
 
-    /** Downloads the latest file for [d]; returns the number of lessons, or throws. */
-    suspend fun refresh(d: Deck): Int = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        val url = java.net.URL("https://raw.githubusercontent.com/${Updater.REPO}/main/app/src/main/assets/${d.file}?t=${System.currentTimeMillis()}")
-        val conn = (url.openConnection() as java.net.HttpURLConnection).apply {
-            connectTimeout = 10_000; readTimeout = 15_000; useCaches = false
-            setRequestProperty("Cache-Control", "no-cache")
-        }
+    fun addWords(words: List<Card>) {
+        check(savedWords.isSuccess) { "Could not read saved words" }
+        val updated = personalWords + words
+        val bytes = json.encodeToString(updated).encodeToByteArray()
+        val stream = wordFile.startWrite()
         try {
-            if (conn.responseCode == 404) { deckState[d] = emptyList(); return@withContext 0 }
-            if (conn.responseCode != 200) error("GitHub answered ${conn.responseCode}")
-            val text = conn.inputStream.bufferedReader(Charsets.UTF_8).readText()
-            val parsed = json.decodeFromString<List<MyLesson>>(text)
-            File(ctx.filesDir, d.file).writeText(text)
-            deckState[d] = parsed
-            parsed.size
-        } finally { conn.disconnect() }
+            stream.write(bytes)
+            wordFile.finishWrite(stream)
+        } catch (e: Exception) {
+            wordFile.failWrite(stream)
+            throw e
+        }
+        personalWords = updated
     }
 
-    /**
-     * Verbs for the verb-forms game. Like the personal decks, refreshed from the repo at
-     * runtime so verbs from new class notes arrive without an app update.
-     */
     private val verbState = androidx.compose.runtime.mutableStateOf(
         listOf(File(ctx.filesDir, VERBS).takeIf { it.exists() }?.readText(), asset(VERBS)).firstNotNullOfOrNull { t ->
             t?.let { runCatching { json.decodeFromString<List<Verb>>(it) }.getOrNull() }
@@ -289,13 +259,13 @@ fun nounsFrom(cards: List<Card>, mine: Boolean): List<GNoun> = cards.mapNotNull 
 
 /**
  * Nouns for the Artikel game, honouring the "learned only" switch. Learned = in a finished
- * Learn lesson (it has a review schedule) or studied in the Class / Finds decks.
+ * Learn lesson (it has a review schedule) or studied in the My Words deck.
  */
 fun genderPool(repo: Repo, p: Progress): Pair<List<GNoun>, List<GNoun>> {
     val all = nounsFrom(repo.allCards, mine = false)
-    val mine = nounsFrom(Deck.entries.flatMap { repo.cardsOf(it) }, mine = true)
+    val mine = nounsFrom(repo.personalWords, mine = true)
     if (!p.genderLearnedOnly) return all to mine
-    return all.filter { it.id in p.cards } to mine.filter { it.id in p.myCards || it.id in p.findCards }
+    return all.filter { it.id in p.cards } to mine.filter { it.id in p.personalCards }
 }
 
 /** Common gender rules, used as hints after a wrong answer. */
@@ -311,9 +281,6 @@ fun genderHint(word: String): String? {
         else -> null
     }
 }
-
-fun Progress.deck(d: Deck): Map<String, CardState> = if (d == Deck.Class) myCards else findCards
-fun Progress.withDeck(d: Deck, m: Map<String, CardState>): Progress = if (d == Deck.Class) copy(myCards = m) else copy(findCards = m)
 
 fun Progress.isDone(item: PathItem) = when (item) {
     is PathItem.LessonStop -> item.lesson.id in completedLessons

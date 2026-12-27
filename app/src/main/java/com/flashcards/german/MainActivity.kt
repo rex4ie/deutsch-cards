@@ -19,7 +19,6 @@ sealed interface Screen {
     data object Review : Screen
     data object Mine : Screen
     data object Artikel : Screen
-    data object Finds : Screen
     data class Schedule(val open: String?) : Screen
     data class Gender(val mode: GenderMode, val nouns: List<GNoun>) : Screen
     data class Verbs(val questions: List<VerbQ>) : Screen
@@ -60,7 +59,7 @@ class MainActivity : ComponentActivity() {
                 Box(Modifier.fillMaxSize().background(C.Bg).systemBarsPadding()) {
                     AnimatedContent(screen, transitionSpec = { fadeIn() togetherWith fadeOut() }, label = "nav") { s ->
                         when (s) {
-                            Screen.Learn, Screen.Review, Screen.Mine, Screen.Artikel, Screen.Finds -> HomeScaffold(
+                            Screen.Learn, Screen.Review, Screen.Mine, Screen.Artikel -> HomeScaffold(
                                 tab = s,
                                 onTab = { tab = it; screen = it },
                                 repo = repo,
@@ -159,15 +158,15 @@ class MainActivity : ComponentActivity() {
                             }
                             is Screen.Study -> StudyScreen(
                                 cards = s.cards, title = s.title, cram = s.cram, repo = repo,
-                                stateOf = { c -> s.deck?.let { progress.deck(it)[c.id] } ?: progress.cards[c.id] },
+                                stateOf = { c -> s.deck?.let { progress.personalCards[c.id] } ?: progress.cards[c.id] },
                                 onRate = { card, rating ->
                                     if (!s.cram) {
                                         // the daily limit counts a card once, when it leaves the session
                                         if (rating != Rating.Again) progress = progress.countStudied()
                                         val d = s.deck
                                         if (d != null) {
-                                            val st = progress.deck(d)[card.id] ?: CardState()
-                                            update(progress.withDeck(d, progress.deck(d) + (card.id to Srs.schedule(st, rating))))
+                                            val st = progress.personalCards[card.id] ?: CardState()
+                                            update(progress.copy(personalCards = progress.personalCards + (card.id to Srs.schedule(st, rating))))
                                         } else {
                                             val st = progress.cards[card.id] ?: CardState()
                                             update(progress.copy(cards = progress.cards + (card.id to Srs.schedule(st, rating))))

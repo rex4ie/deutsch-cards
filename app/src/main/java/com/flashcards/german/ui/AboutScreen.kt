@@ -113,7 +113,7 @@ fun AboutScreen(repo: Repo, progress: Progress, initial: UpdateState, onLimit: (
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Daily card limit", color = C.Muted, fontFamily = Serif, fontSize = 16.sp)
-                Text("Review, Class and Finds together", color = C.Muted, fontSize = 12.sp)
+                Text("Review and My Words together", color = C.Muted, fontSize = 12.sp)
             }
             Switch(
                 checked = progress.dailyLimitOn, onCheckedChange = { onLimit(it, progress.dailyLimit) },
@@ -133,8 +133,7 @@ fun AboutScreen(repo: Repo, progress: Progress, initial: UpdateState, onLimit: (
         Row2("Lessons", "${progress.completedLessons.size} / ${repo.lessons.size}")
         Row2("Words seen", "${progress.cards.size} / ${repo.allCards.size}")
         Row2("Experience", "${progress.xp} xp")
-        Row2("Class deck", "${progress.myCards.size} cards studied")
-        Row2("Finds deck", "${progress.findCards.size} cards studied")
+        Row2("My Words", "${progress.personalCards.size} cards studied")
         Spacer(Modifier.height(28.dp))
         Label("Credits")
         Spacer(Modifier.height(4.dp))

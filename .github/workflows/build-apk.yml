@@ -51,7 +51,7 @@ jobs:
           VERSION_CODE: ${{ github.run_number }}
           SIGNING_KEYSTORE: ${{ runner.temp }}/release.p12
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
-        run: gradle :app:assembleRelease --no-daemon --stacktrace
+        run: gradle :app:testDebugUnitTest :app:assembleRelease --no-daemon --stacktrace
 
       - name: Rename APK
         run: cp app/build/outputs/apk/release/app-release.apk DeutschCards.apk

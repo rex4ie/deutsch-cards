@@ -73,7 +73,7 @@ fun checkVerb(q: VerbQ, input: String): VerbVerdict {
 }
 
 enum class VerbMode(val title: String) {
-    Round("Round of 20"), Irregular("Irregular verbs"), Weak("Weak spots"), Class("Class verbs"), Collins("Collins verbs"),
+    Round("Round of 20"), Irregular("Irregular verbs"), Weak("Weak spots"), Collins("Collins verbs"),
 }
 
 /** A verb form the learner knows reliably: right at least 3 times and mostly right. */
@@ -87,7 +87,6 @@ fun formsFor(choice: VerbFormChoice) = when (choice) {
 
 fun verbPool(mode: VerbMode, verbs: List<Verb>): List<Verb> = when (mode) {
     VerbMode.Irregular -> verbs.filter { it.irr }
-    VerbMode.Class -> verbs.filter { 'k' in it.src }
     VerbMode.Collins -> verbs.filter { 'c' in it.src }
     else -> verbs
 }
