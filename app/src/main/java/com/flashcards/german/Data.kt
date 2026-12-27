@@ -321,16 +321,9 @@ fun Progress.withActivity(xpGain: Int): Progress {
     return copy(xp = xp + xpGain, streak = newStreak, lastStudyDay = t)
 }
 
-/** Normalise an answer for lenient comparison in typing exercises. */
+/** Normalise equivalent spellings when checking verb forms. */
 fun normalize(s: String): String = s.lowercase()
     .replace("ä", "ae").replace("ö", "oe").replace("ü", "ue").replace("ß", "ss")
     .replace(Regex("\\b(mpl|fpl|npl)\\b"), "")
     .replace(Regex("[^a-z0-9 ]"), " ")
     .replace(Regex("\\s+"), " ").trim()
-
-fun answerMatches(input: String, de: String): Boolean {
-    val i = normalize(input)
-    if (i.isEmpty()) return false
-    val variants = de.split(" / ").map { normalize(it) } + normalize(de)
-    return i in variants
-}

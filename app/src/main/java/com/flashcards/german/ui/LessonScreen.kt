@@ -9,13 +9,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -25,12 +21,8 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,7 +36,6 @@ sealed interface Ex {
     data class ChooseEn(override val card: Card, val options: List<Card>) : Ex
     data class Listen(override val card: Card, val options: List<Card>) : Ex
     data class Match(val cards: List<Card>) : Ex { override val card: Card? get() = null }
-    data class Type(override val card: Card) : Ex
 }
 
 private fun options(c: Card, near: List<Card>, pool: List<Card>): List<Card> {
@@ -53,11 +44,10 @@ private fun options(c: Card, near: List<Card>, pool: List<Card>): List<Card> {
     return (listOf(c) + (same + others).distinctBy { it.de }.distinctBy { it.en }.take(3)).shuffled()
 }
 
-private fun quiz(c: Card, i: Int, near: List<Card>, pool: List<Card>): Ex = when (i % 4) {
+private fun quiz(c: Card, i: Int, near: List<Card>, pool: List<Card>): Ex = when (i % 3) {
     0 -> Ex.ChooseDe(c, options(c, near, pool))
     1 -> Ex.Listen(c, options(c, near, pool))
-    2 -> Ex.ChooseEn(c, options(c, near, pool))
-    else -> if (c.de.length <= 28) Ex.Type(c) else Ex.ChooseDe(c, options(c, near, pool))
+    else -> Ex.ChooseEn(c, options(c, near, pool))
 }
 
 /** A normal lesson: teach in small groups, then quiz each group. */
@@ -176,7 +166,6 @@ private fun ExerciseHost(ex: Ex, repo: Repo, onWordResult: (Card, Boolean) -> Un
                 is Ex.ChooseDe -> ChooseView("Translate into German", ex.card.en, null, ex.options, { it.de }, true, ex.card, checked, register, repo)
                 is Ex.ChooseEn -> ChooseView("What does this mean?", ex.card.de, ex.card, ex.options, { it.en }, false, ex.card, checked, register, repo)
                 is Ex.Listen -> ChooseView("What do you hear?", null, ex.card, ex.options, { it.de }, true, ex.card, checked, register, repo)
-                is Ex.Type -> TypeView(ex.card, checked, register, onSubmit = { if (checked == null && canCheck) check() })
                 is Ex.Match -> MatchView(ex.cards, repo, onWordResult) { onResult(true) }
             }
         }
@@ -284,41 +273,6 @@ private fun ChooseView(
             OptionTile(label(o), st, Modifier.weight(1f), serif = serifOptions) { if (checked == null) selected = o }
         }
     }
-}
-
-@Composable
-private fun TypeView(card: Card, checked: Boolean?, register: (Boolean, () -> Boolean) -> Unit, onSubmit: () -> Unit) {
-    var value by remember(card) { mutableStateOf(TextFieldValue("")) }
-    LaunchedEffect(value.text) { register(value.text.isNotBlank()) { answerMatches(value.text, card.de) } }
-    Prompt("Write it in German")
-    Heading(card.en, 28, modifier = Modifier.padding(bottom = 20.dp))
-    OutlinedTextField(
-        value, { value = it }, Modifier.fillMaxWidth(),
-        enabled = checked == null,
-        placeholder = { Text("auf Deutsch", color = C.Muted, fontFamily = Serif) },
-        textStyle = TextStyle(color = C.Ink, fontSize = 22.sp, fontFamily = Serif),
-        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { onSubmit() }),
-        shape = RoundedCornerShape(6.dp),
-        colors = OutlinedTextFieldDefaults.colors(
-            focusedBorderColor = C.Accent, unfocusedBorderColor = C.Line, cursorColor = C.Accent,
-            focusedContainerColor = C.Card, unfocusedContainerColor = C.Card, disabledContainerColor = C.Card, disabledTextColor = C.Ink, disabledBorderColor = C.Line,
-        ),
-    )
-    Spacer(Modifier.height(12.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        listOf("ä", "ö", "ü", "ß").forEach { ch ->
-            Box(
-                Modifier.size(46.dp).clip(RoundedCornerShape(6.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(6.dp))
-                    .clickable(enabled = checked == null) {
-                        val t = value.text.substring(0, value.selection.start) + ch + value.text.substring(value.selection.end)
-                        value = TextFieldValue(t, TextRange(value.selection.start + 1))
-                    },
-                contentAlignment = Alignment.Center,
-            ) { Text(ch, color = C.Ink, fontSize = 20.sp, fontFamily = Serif) }
-        }
-    }
-    Text("Include the article: der, die or das.", color = C.Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 12.dp))
 }
 
 @Composable

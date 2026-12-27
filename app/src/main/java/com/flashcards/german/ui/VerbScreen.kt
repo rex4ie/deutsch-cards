@@ -7,31 +7,21 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -77,7 +67,7 @@ fun VerbHub(repo: Repo, p: Progress, onPlay: (VerbMode) -> Unit, onForms: (VerbF
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp)) {
         Text("ging · gegangen", color = C.Accent, fontFamily = Serif, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-        Text("Type the Präteritum or the Perfekt.", color = C.Muted, fontSize = 15.sp)
+        Text("Choose the Präteritum or the Perfekt.", color = C.Muted, fontSize = 15.sp)
         Spacer(Modifier.height(16.dp))
         Segmented(VerbFormChoice.entries.map { it to it.label }, choice, onForms)
         Spacer(Modifier.height(16.dp))
@@ -107,7 +97,7 @@ fun VerbHub(repo: Repo, p: Progress, onPlay: (VerbMode) -> Unit, onForms: (VerbF
 @Composable
 fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) -> Unit) {
     var idx by remember { mutableIntStateOf(0) }
-    var input by remember { mutableStateOf(TextFieldValue("")) }
+    var input by remember { mutableStateOf("") }
     var verdict by remember { mutableStateOf<VerbVerdict?>(null) }
     var finished by remember { mutableStateOf(false) }
     val right = remember { mutableStateMapOf<String, Int>() }
@@ -116,7 +106,7 @@ fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) 
     val shake = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val haptic = LocalHapticFeedback.current
-    val focus = remember { FocusRequester() }
+
 
     fun finish() {
         if (finished) return
@@ -129,16 +119,16 @@ fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) 
         return
     }
     val q = questions.getOrNull(idx) ?: run { LaunchedEffect(Unit) { finish() }; return }
-    LaunchedEffect(idx) { runCatching { focus.requestFocus() } }
+    val choices = remember(q) { verbChoices(q) }
 
     fun submit() {
         if (verdict != null) {
-            verdict = null; input = TextFieldValue("")
+            verdict = null; input = ""
             if (idx + 1 >= questions.size) finish() else idx++
             return
         }
-        if (input.text.isBlank()) return
-        val v = checkVerb(q, input.text)
+        if (input.isBlank()) return
+        val v = checkVerb(q, input)
         verdict = v
         if (v == VerbVerdict.Right) {
             right[q.statId] = (right[q.statId] ?: 0) + 1
@@ -185,38 +175,19 @@ fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) 
             }
             Spacer(Modifier.height(20.dp))
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(PERSONS[q.person], color = C.Accent, fontFamily = Serif, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(12.dp))
-                OutlinedTextField(
-                    input, { if (verdict == null) input = it }, Modifier.weight(1f).focusRequester(focus),
-                    singleLine = true,
-                    placeholder = { Text(if (q.form == VerbForm.Perfekt) "hat / ist …" else "Präteritum", color = C.Muted, fontFamily = Serif) },
-                    textStyle = TextStyle(color = C.Ink, fontSize = 22.sp, fontFamily = Serif),
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = C.Accent, unfocusedBorderColor = C.Line, cursorColor = C.Accent,
-                        focusedContainerColor = C.Card, unfocusedContainerColor = C.Card,
-                        focusedTextColor = C.Ink, unfocusedTextColor = C.Ink,
-                    ),
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf("ä", "ö", "ü", "ß").forEach { ch ->
-                    Box(
-                        Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(C.Card).border(1.dp, C.Line, RoundedCornerShape(10.dp))
-                            .clickable(enabled = verdict == null) {
-                                val t = input.text.substring(0, input.selection.start) + ch + input.text.substring(input.selection.end)
-                                input = TextFieldValue(t, TextRange(input.selection.start + 1))
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) { Text(ch, color = C.Ink, fontSize = 20.sp, fontFamily = Serif) }
+            Text("${PERSONS[q.person]} ...", color = C.Accent, fontFamily = Serif, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+            choices.forEach { choice ->
+                val state = when {
+                    verdict != null && choice == q.answer -> TileState.Correct
+                    verdict != null && choice == input -> TileState.Wrong
+                    choice == input -> TileState.Selected
+                    else -> TileState.Idle
+                }
+                Spacer(Modifier.height(8.dp))
+                OptionTile(choice, state, Modifier.fillMaxWidth(), serif = true) {
+                    if (verdict == null) input = choice
                 }
             }
-
             if (verdict != null) {
                 Spacer(Modifier.height(16.dp))
                 Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(C.Sunk).padding(14.dp)) {
@@ -234,7 +205,7 @@ fun VerbGame(questions: List<VerbQ>, onExit: () -> Unit, onFinish: (VerbResult) 
             }
         }
         Spacer(Modifier.height(12.dp))
-        InkButton(if (verdict == null) "Check" else "Next", Modifier.fillMaxWidth(), enabled = verdict != null || input.text.isNotBlank()) { submit() }
+        InkButton(if (verdict == null) "Check" else "Next", Modifier.fillMaxWidth(), enabled = verdict != null || input.isNotBlank()) { submit() }
     }
 }
 

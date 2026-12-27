@@ -72,6 +72,17 @@ fun checkVerb(q: VerbQ, input: String): VerbVerdict {
     }
 }
 
+/** Use other persons of this verb, excluding equivalent answers and shared endings. */
+fun verbChoices(q: VerbQ): List<String> {
+    val others = PERSONS.indices.map { q.copy(person = it).answer }
+        .distinct().filter { it != q.answer && checkVerb(q, it) != VerbVerdict.Right }.shuffled()
+    val auxiliary = if (q.form == VerbForm.Perfekt && '/' !in q.verb.aux) {
+        val other = if (q.verb.mainAux == 's') 'h' else 's'
+        listOf("${auxOf(other, q.person)} ${q.verb.pp}")
+    } else emptyList()
+    return (listOf(q.answer) + (auxiliary + others).take(3)).shuffled()
+}
+
 enum class VerbMode(val title: String) {
     Round("Round of 20"), Irregular("Irregular verbs"), Weak("Weak spots"), Collins("Collins verbs"),
 }
